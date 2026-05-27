@@ -1,0 +1,35 @@
+{
+  "Bundesliga": {
+    "Bayer 04 Leverkusen": 0.7111,
+    "FC Bayern München": 0.2889
+  },
+  "La Liga": {
+    "Real Madrid CF": 0.8776,
+    "Girona FC": 0.1193,
+    "FC Barcelona": 0.0019,
+    "Club Atlético de Madrid": 0.001,
+    "Athletic Club": 0.0002
+  },
+  "Ligue 1": {
+    "Paris Saint-Germain FC": 0.9574,
+    "OGC Nice": 0.0189,
+    "Stade Brestois 29": 0.0124,
+    "AS Monaco FC": 0.0102,
+    "Lille OSC": 0.0007,
+    "Olympique de Marseille": 0.0004
+  },
+  "Premier League": {
+    "Liverpool FC": 0.5295,
+    "Manchester City FC": 0.2432,
+    "Arsenal FC": 0.1918,
+    "Aston Villa FC": 0.0327,
+    "Tottenham Hotspur FC": 0.0021,
+    "West Ham United FC": 0.0005,
+    "Newcastle United FC": 0.0002
+  },
+  "Serie A": {
+    "FC Internazionale Milano": 0.9419,
+    "Juventus FC": 0.0574,
+    "AC Milan": 0.0007
+  }
+}

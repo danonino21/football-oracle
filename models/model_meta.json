@@ -1,0 +1,1 @@
+{"feature_cols": ["points", "wins", "draws", "losses", "goals_for", "goals_against", "goal_diff", "points_pg", "gf_pg", "ga_pg", "win_rate", "draw_rate", "home_points", "position", "recent_form_avg", "form_10_avg"]}

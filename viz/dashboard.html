@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚽ Football Oracle</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:      #0a0e17;
+    --surface: #111827;
+    --card:    #161d2e;
+    --border:  #1e2d47;
+    --accent:  #00e5a0;
+    --accent2: #ff6b35;
+    --accent3: #4d9fff;
+    --text:    #e8edf5;
+    --muted:   #5a6a82;
+    --gold:    #ffd166;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-weight: 300;
+    min-height: 100vh; overflow-x: hidden;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,160,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.025) 1px, transparent 1px);
+    background-size: 40px 40px; pointer-events: none; z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative; z-index: 10;
+    padding: 40px 40px 0;
+    display: flex; align-items: flex-start;
+    justify-content: space-between; flex-wrap: wrap; gap: 16px;
+  }
+  .logo-area h1 {
+    font-family: 'Bebas Neue', cursive;
+    font-size: clamp(46px, 7vw, 86px);
+    letter-spacing: 4px; line-height: 0.9;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .logo-area p {
+    color: var(--muted); font-family: 'DM Mono', monospace;
+    font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+    margin-top: 8px;
+  }
+  .header-stats { display: flex; gap: 32px; padding-top: 16px; }
+  .stat-pill { text-align: right; }
+  .stat-pill .num {
+    font-family: 'Bebas Neue', cursive; font-size: 30px;
+    color: var(--accent); display: block;
+  }
+  .stat-pill .label {
+    font-family: 'DM Mono', monospace; font-size: 9px;
+    color: var(--muted); letter-spacing: 2px; text-transform: uppercase;
+  }
+
+  /* ── STATUS BAR ── */
+  .status-bar {
+    position: relative; z-index: 10;
+    margin: 24px 40px 0;
+    padding: 10px 16px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 3px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted);
+  }
+  .status-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--muted); flex-shrink: 0;
+    transition: background 0.3s;
+  }
+  .status-dot.ok  { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .status-dot.err { background: var(--accent2); }
+  .status-text { flex: 1; }
+  .file-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+  .file-badge {
+    padding: 2px 8px; border-radius: 2px; font-size: 9px;
+    letter-spacing: 1px; text-transform: uppercase;
+  }
+  .file-badge.ok  { background: rgba(0,229,160,.12); color: var(--accent); border: 1px solid rgba(0,229,160,.2); }
+  .file-badge.err { background: rgba(255,107,53,.12); color: var(--accent2); border: 1px solid rgba(255,107,53,.2); }
+
+  /* ── TABS ── */
+  .tabs-wrap {
+    position: relative; z-index: 10;
+    padding: 28px 40px 0;
+    display: flex; gap: 4px; flex-wrap: wrap;
+  }
+  .tab {
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    letter-spacing: 2px; text-transform: uppercase;
+    padding: 9px 18px;
+    border: 1px solid var(--border); background: transparent;
+    color: var(--muted); cursor: pointer; transition: all .2s; border-radius: 2px;
+  }
+  .tab:hover { color: var(--text); border-color: var(--accent3); }
+  .tab.active { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 500; }
+
+  /* ── MAIN GRID ── */
+  main {
+    position: relative; z-index: 10;
+    padding: 28px 40px 60px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; padding: 16px; }
+    header, .tabs-wrap, .status-bar { padding-left: 16px; padding-right: 16px; }
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 4px; padding: 26px;
+    animation: fadeUp .45s ease both;
+  }
+  .card.full { grid-column: 1 / -1; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .card-title {
+    font-family: 'DM Mono', monospace; font-size: 10px;
+    letter-spacing: 3px; text-transform: uppercase; color: var(--muted);
+    margin-bottom: 22px; display: flex; align-items: center; gap: 10px;
+  }
+  .card-title::after { content:''; flex:1; height:1px; background: var(--border); }
+
+  /* ── LOADING SKELETON ── */
+  .skeleton {
+    height: 14px; background: linear-gradient(90deg, var(--border) 25%, #1e2d5a 50%, var(--border) 75%);
+    background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: 2px;
+    margin-bottom: 12px;
+  }
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+  /* ── MC BARS ── */
+  .league-big {
+    font-family: 'Bebas Neue', cursive; font-size: 40px;
+    letter-spacing: 2px; margin-bottom: 20px;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .team-row { display: flex; align-items: center; gap: 12px; margin-bottom: 13px; }
+  .rank { font-family:'Bebas Neue',cursive; font-size:22px; color:var(--muted); width:26px; flex-shrink:0; }
+  .rank.gold { color: var(--gold); }
+  .name-wrap { flex: 1; min-width: 0; }
+  .team-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 5px; }
+  .bar-track { height: 5px; background: var(--border); border-radius: 999px; overflow: hidden; }
+  .bar-fill  { height:100%; border-radius:999px; width:0%; transition: width .9s cubic-bezier(.16,1,.3,1); }
+  .bar-fill.c1 { background: linear-gradient(90deg, var(--accent), var(--accent3)); }
+  .bar-fill.c2 { background: var(--accent3); }
+  .bar-fill.c3 { background: var(--accent2); opacity:.75; }
+  .bar-fill.cx { background: var(--muted); opacity:.4; }
+  .prob { font-family:'Bebas Neue',cursive; font-size:20px; color:var(--accent); width:52px; text-align:right; flex-shrink:0; }
+
+  /* ── ML ROWS ── */
+  .ml-row {
+    display: grid; grid-template-columns: 1fr auto;
+    align-items: center; gap: 12px;
+    padding: 13px 0; border-bottom: 1px solid var(--border);
+  }
+  .ml-row:last-child { border-bottom: none; }
+  .ml-team { font-size: 13px; font-weight: 500; }
+  .ml-meta { font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); margin-top:3px; }
+  .badge {
+    font-family:'Bebas Neue',cursive; font-size:17px;
+    padding: 4px 11px; border-radius:2px; min-width:56px; text-align:center;
+  }
+  .badge.hi { background:rgba(0,229,160,.14); color:var(--accent); }
+  .badge.md { background:rgba(77,159,255,.14); color:var(--accent3); }
+  .badge.lo { background:rgba(90,106,130,.1);  color:var(--muted); }
+
+  /* ── SCATTER ── */
+  #scatter-canvas { display: block; }
+  .tooltip {
+    position: fixed; background: var(--surface);
+    border: 1px solid var(--accent); border-radius: 4px;
+    padding: 10px 14px; font-family:'DM Mono',monospace; font-size:11px;
+    pointer-events: none; z-index: 9999; display: none; line-height:1.8;
+  }
+
+  /* ── STANDINGS TABLE ── */
+  .standings-table { width:100%; border-collapse: collapse; font-size:12px; }
+  .standings-table th {
+    font-family:'DM Mono',monospace; font-size:9px; letter-spacing:2px;
+    text-transform:uppercase; color:var(--muted);
+    text-align:left; padding: 6px 8px; border-bottom: 1px solid var(--border);
+  }
+  .standings-table td { padding: 9px 8px; border-bottom: 1px solid rgba(30,45,71,.5); }
+  .standings-table tr:last-child td { border-bottom: none; }
+  .standings-table tr:hover td { background: rgba(255,255,255,.02); }
+  .pos-num { font-family:'Bebas Neue',cursive; font-size:16px; color:var(--muted); }
+  .pos-num.g1 { color: var(--gold); }
+  .pos-num.g2 { color: #c0c0c0; }
+  .pos-num.g3 { color: #cd7f32; }
+  .pts-col { font-family:'Bebas Neue',cursive; font-size:18px; color:var(--accent); }
+  .gd-pos { color: var(--accent); }
+  .gd-neg { color: var(--accent2); }
+
+  /* ── FOOTER ── */
+  footer {
+    position: relative; z-index: 10;
+    border-top: 1px solid var(--border);
+    padding: 18px 40px;
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 12px;
+  }
+  footer p { font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); letter-spacing:1px; }
+  .api-tag {
+    background:rgba(0,229,160,.08); border:1px solid rgba(0,229,160,.2);
+    padding:4px 12px; border-radius:2px;
+    font-family:'DM Mono',monospace; font-size:10px; color:var(--accent); letter-spacing:1px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-area">
+    <h1>Football<br>Oracle</h1>
+    <p>Predictor de Campeones — 5 Grandes Ligas · Temporada 2023/24</p>
+  </div>
+  <div class="header-stats">
+    <div class="stat-pill"><span class="num" id="h-matches">—</span><span class="label">Partidos</span></div>
+    <div class="stat-pill"><span class="num" id="h-sims">2 000</span><span class="label">Simulaciones</span></div>
+    <div class="stat-pill"><span class="num" id="h-auc">98.9%</span><span class="label">ROC-AUC</span></div>
+  </div>
+</header>
+
+<div class="status-bar" id="status-bar">
+  <div class="status-dot" id="status-dot"></div>
+  <span class="status-text" id="status-text">Conectando con la API...</span>
+  <div class="file-badges" id="file-badges"></div>
+</div>
+
+<div class="tabs-wrap" id="tabs"></div>
+<main id="main-grid"></main>
+
+<footer>
+  <p>Modelo: Random Forest · Simulación: Dixon-Coles simplificado · Datos: football-data.org</p>
+  <span class="api-tag">API: localhost:5000</span>
+</footer>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+const API = "";   // vacío = misma origin (Flask sirve el HTML)
+let currentLeague = "";
+let summaryData   = {};
+
+// ── FETCH CON MANEJO DE ERROR ─────────────────────────────────
+async function api(path) {
+  const res = await fetch(API + path);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+// ── STATUS BAR ────────────────────────────────────────────────
+async function checkStatus() {
+  try {
+    const s = await api("/api/status");
+    document.getElementById("status-dot").className   = "status-dot ok";
+    document.getElementById("status-text").textContent = `API conectada · ${s.total_matches} partidos · ${s.leagues.length} ligas`;
+    document.getElementById("h-matches").textContent  = s.total_matches.toLocaleString("es");
+
+    const wrap = document.getElementById("file-badges");
+    wrap.innerHTML = "";
+    for (const [f, info] of Object.entries(s.files)) {
+      const span = document.createElement("span");
+      const name = f.replace("_results","").replace(".csv","").replace(".json","");
+      span.className = "file-badge " + (info.exists ? "ok" : "err");
+      span.textContent = name + (info.exists ? ` ${info.size_kb}kb` : " ✗");
+      wrap.appendChild(span);
+    }
+    return s.leagues;
+  } catch {
+    document.getElementById("status-dot").className   = "status-dot err";
+    document.getElementById("status-text").textContent = "⚠️  No se puede conectar con la API. ¿Corriste python app.py?";
+    return [];
+  }
+}
+
+// ── TABS ──────────────────────────────────────────────────────
+function initTabs(leagues) {
+  const wrap = document.getElementById("tabs");
+  wrap.innerHTML = "";
+  leagues.forEach((lg, i) => {
+    const btn = document.createElement("button");
+    btn.className = "tab" + (i === 0 ? " active" : "");
+    btn.textContent = lg;
+    btn.onclick = () => {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      btn.classList.add("active");
+      currentLeague = lg;
+      renderGrid(lg);
+    };
+    wrap.appendChild(btn);
+  });
+}
+
+// ── LOAD ALL DATA ─────────────────────────────────────────────
+async function loadSummary() {
+  try {
+    summaryData = await api("/api/summary");
+  } catch (e) {
+    console.error("No se pudo cargar el summary:", e);
+  }
+}
+
+// ── RENDER GRID ───────────────────────────────────────────────
+function renderGrid(league) {
+  const grid = document.getElementById("main-grid");
+  grid.innerHTML = "";
+
+  const data = summaryData[league];
+  if (!data) {
+    grid.innerHTML = `<div class="card full" style="color:var(--muted);font-family:'DM Mono',monospace;font-size:12px;">
+      Sin datos para ${league}. Asegúrate de haber corrido los 3 scripts.</div>`;
+    return;
+  }
+
+  grid.appendChild(buildMCCard(league, data));
+  grid.appendChild(buildMLCard(data));
+  grid.appendChild(buildStandingsCard(data));
+  grid.appendChild(buildScatterPlaceholder());
+
+  setTimeout(() => {
+    document.querySelectorAll("[data-w]").forEach(el => el.style.width = el.dataset.w);
+    drawScatter(league, data);
+  }, 80);
+}
+
+// ── MC CARD ───────────────────────────────────────────────────
+function buildMCCard(league, data) {
+  const card = document.createElement("div");
+  card.className = "card";
+
+  const mc = data.monte_carlo || {};
+  <!-- const entries = Object.entries(mc).slice(0, 7); -->
+  const entries = Object.entries(mc).sort((a, b) => b[1] - a[1]).slice(0, 7);
+  const maxP = entries.length ? entries[0][1] : 1;
+
+  card.innerHTML = `
+    <div class="card-title">Monte Carlo · 2 000 simulaciones</div>
+    <div class="league-big">${league}</div>
+    ${entries.length === 0 ? `<p style="color:var(--muted);font-size:12px">Sin datos de Monte Carlo. Corre 03_monte_carlo.py</p>` :
+      entries.map(([team, prob], i) => {
+        const cls = ["c1","c2","c3","cx","cx","cx","cx"][i] || "cx";
+        const w = (prob / maxP * 100).toFixed(1);
+        return `<div class="team-row">
+          <span class="rank ${i===0?"gold":""}">${i+1}</span>
+          <div class="name-wrap">
+            <div class="team-name">${team}</div>
+            <div class="bar-track"><div class="bar-fill ${cls}" data-w="${w}%" style="width:0%"></div></div>
+          </div>
+          <span class="prob">${(prob*100).toFixed(1)}%</span>
+        </div>`;
+      }).join("")
+    }`;
+  return card;
+}
+
+// ── ML CARD ───────────────────────────────────────────────────
+function buildMLCard(data) {
+  const card = document.createElement("div");
+  card.className = "card";
+
+  const ml = (data.ml_predictions || []).slice(0, 6);
+
+  card.innerHTML = `
+    <div class="card-title">Modelo ML · Random Forest</div>
+    ${ml.length === 0 ? `<p style="color:var(--muted);font-size:12px">Sin predicciones. Corre 02_ml_model.py</p>` :
+      ml.map(d => {
+        const pct = (d.win_prob_norm * 100).toFixed(1);
+        const cls = pct > 30 ? "hi" : pct > 5 ? "md" : "lo";
+        const form = d.recent_form_avg || 0;
+        const stars = "●".repeat(Math.min(5,Math.round(form/0.6))).padEnd(5,"○");
+        const pos = d.position ? `Pos ${Math.round(d.position)}` : "";
+        return `<div class="ml-row">
+          <div>
+            <div class="ml-team">${d.team}</div>
+            <div class="ml-meta">${pos} · ${d.points ?? "—"} pts · Forma: ${stars}</div>
+          </div>
+          <div class="badge ${cls}">${pct}%</div>
+        </div>`;
+      }).join("")
+    }`;
+  return card;
+}
+
+// ── STANDINGS CARD ────────────────────────────────────────────
+function buildStandingsCard(data) {
+  const card = document.createElement("div");
+  card.className = "card";
+
+  const rows = (data.standings || []).slice(0, 10);
+
+  const posClass = i => i===0?"g1":i===1?"g2":i===2?"g3":"";
+
+  card.innerHTML = `
+    <div class="card-title">Tabla de posiciones · completa</div>
+    ${rows.length === 0 ? `<p style="color:var(--muted);font-size:12px">Sin datos de tabla.</p>` : `
+    <table class="standings-table">
+      <thead><tr>
+        <th>#</th><th>Equipo</th><th>PJ</th><th>PTS</th><th>GD</th><th>GF</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map((r, i) => {
+          const gd = r.gd >= 0 ? `+${r.gd}` : r.gd;
+          const gdCls = r.gd >= 0 ? "gd-pos" : "gd-neg";
+          return `<tr>
+            <td><span class="pos-num ${posClass(i)}">${i+1}</span></td>
+            <td>${r.team}</td>
+            <td style="color:var(--muted)">${r.played}</td>
+            <td><span class="pts-col">${r.points}</span></td>
+            <td class="${gdCls}">${gd}</td>
+            <td style="color:var(--muted)">${r.gf}</td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>`}`;
+  return card;
+}
+
+// ── SCATTER PLACEHOLDER ───────────────────────────────────────
+function buildScatterPlaceholder() {
+  const card = document.createElement("div");
+  card.className = "card";
+  card.id = "scatter-card";
+  card.innerHTML = `
+    <div class="card-title">ML vs Monte Carlo — comparación de probabilidades</div>
+    <div style="position:relative;height:240px">
+      <canvas id="scatter-canvas" style="display:block"></canvas>
+    </div>`;
+  return card;
+}
+
+// ── SCATTER CHART ─────────────────────────────────────────────
+function drawScatter(league, data) {
+  const canvas = document.getElementById("scatter-canvas");
+  if (!canvas) return;
+  const W = canvas.parentElement.clientWidth;
+  const H = 240;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  const ml = data.ml_predictions || [];
+  const mc = data.monte_carlo    || {};
+
+  const points = ml
+    .map(d => ({ team: d.team, ml: d.win_prob_norm, mc: mc[d.team] || 0 }))
+    .filter(p => p.ml > 0 || p.mc > 0);
+
+  if (points.length === 0) return;
+
+  const pad = { top:20, right:20, bottom:46, left:46 };
+  const maxX = Math.max(...points.map(p=>p.ml)) * 1.2 || 0.1;
+  const maxY = Math.max(...points.map(p=>p.mc)) * 1.2 || 0.1;
+  const toX = v => pad.left + (v/maxX)*(W-pad.left-pad.right);
+  const toY = v => H-pad.bottom - (v/maxY)*(H-pad.top-pad.bottom);
+
+  // Axes
+  ctx.strokeStyle="#1e2d47"; ctx.lineWidth=1;
+  ctx.beginPath();
+  ctx.moveTo(pad.left,pad.top); ctx.lineTo(pad.left,H-pad.bottom);
+  ctx.moveTo(pad.left,H-pad.bottom); ctx.lineTo(W-pad.right,H-pad.bottom);
+  ctx.stroke();
+
+  // Diagonal
+  ctx.strokeStyle="rgba(0,229,160,.1)"; ctx.setLineDash([4,4]);
+  ctx.beginPath();
+  ctx.moveTo(toX(0),toY(0)); ctx.lineTo(toX(Math.min(maxX,maxY)),toY(Math.min(maxX,maxY)));
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // Axis labels
+  ctx.fillStyle="#5a6a82"; ctx.font="10px 'DM Mono',monospace";
+  ctx.textAlign="center";
+  ctx.fillText("P(campeón) ML →", pad.left+(W-pad.left-pad.right)/2, H-8);
+  ctx.save(); ctx.translate(12,pad.top+(H-pad.top-pad.bottom)/2);
+  ctx.rotate(-Math.PI/2); ctx.fillText("P Monte Carlo →",0,0); ctx.restore();
+
+  // Tick labels
+  [.25,.5,.75,1].forEach(f => {
+    ctx.fillStyle="#5a6a82"; ctx.font="9px 'DM Mono',monospace";
+    ctx.textAlign="center";
+    ctx.fillText((maxX*f*100).toFixed(0)+"%", toX(maxX*f), H-pad.bottom+13);
+    ctx.textAlign="right";
+    ctx.fillText((maxY*f*100).toFixed(0)+"%", pad.left-5, toY(maxY*f)+3);
+  });
+
+  // Points
+  const COLORS=["#00e5a0","#4d9fff","#ff6b35","#ffd166","#b0b8cc","#c084fc","#f472b6"];
+  const tooltip=document.getElementById("tooltip");
+
+  points.forEach((p,i) => {
+    const cx=toX(p.ml), cy=toY(p.mc);
+    const r=8+p.ml*18;
+    const col=COLORS[i%COLORS.length];
+    ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+    ctx.fillStyle=col+"2a"; ctx.fill();
+    ctx.strokeStyle=col; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle=col; ctx.font="bold 10px 'DM Sans',sans-serif";
+    ctx.textAlign="center";
+    ctx.fillText(p.team.split(" ")[0], cx, cy+r+13);
+  });
+
+  canvas.onmousemove = e => {
+    const rect=canvas.getBoundingClientRect();
+    const mx=e.clientX-rect.left, my=e.clientY-rect.top;
+    let found=null;
+    points.forEach((p,i)=>{
+      const cx=toX(p.ml),cy=toY(p.mc),r=8+p.ml*18;
+      if(Math.hypot(mx-cx,my-cy)<r+5) found={p,col:COLORS[i%COLORS.length]};
+    });
+    if(found){
+      tooltip.style.display="block";
+      tooltip.style.left=(e.clientX+14)+"px"; tooltip.style.top=(e.clientY-40)+"px";
+      tooltip.style.borderColor=found.col;
+      tooltip.innerHTML=`<span style="color:${found.col}">${found.p.team}</span><br>ML: ${(found.p.ml*100).toFixed(1)}%<br>Monte Carlo: ${(found.p.mc*100).toFixed(1)}%`;
+    } else { tooltip.style.display="none"; }
+  };
+  canvas.onmouseleave=()=>{ tooltip.style.display="none"; };
+}
+
+// ── BOOT ──────────────────────────────────────────────────────
+(async () => {
+  const leagues = await checkStatus();
+  if (leagues.length === 0) return;
+
+  await loadSummary();
+  initTabs(leagues);
+
+  currentLeague = leagues[0];
+  renderGrid(currentLeague);
+})();
+
+window.addEventListener("resize", () => { if(currentLeague) drawScatter(currentLeague, summaryData[currentLeague]||{}); });
+</script>
+</body>
+</html>
